@@ -44,8 +44,13 @@ main :: () {
 
     defer {
         #if MEMORY_DEBUGGER {
-            log("---- host leak report ----");
-            report_memory_leaks();
+            // Only print the report when something actually leaked.
+            report := make_leak_report();
+            defer deinit(*report);
+            if report.sorted_summaries.count {
+                log("---- host leak report ----");
+                log_leak_report(report);
+            }
         }
     }
 

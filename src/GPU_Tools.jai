@@ -175,11 +175,12 @@ gpu_begin_scoped_render_pass :: (
     cmd_buf: Gpu_Command_Buffer,
     desc: Gpu_Render_Pass_Desc,
     transition_before: Pass_Access = .NONE,
-    transition_after: Pass_Access = .NONE
+    transition_after: Pass_Access = .NONE,
+    caller := #scope_caller
 ) -> Gpu_Render_Pass_Desc #expand {
     gpu_begin_render_pass(cmd_buf, desc);
 
-    `defer ifx transition_before != .NONE || transition_after != .NONE
+    defer,scope(caller) ifx transition_before != .NONE || transition_after != .NONE
         then gpu_end_render_pass_with_transition(cmd_buf, transition_before, transition_after)
         else gpu_end_render_pass(cmd_buf);
 

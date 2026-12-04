@@ -732,8 +732,11 @@ parallel_build_all_and_exit :: (cmd_line_args: []string, script_opts: Build_Scri
         array_add(*args_list, args);
     }
 
+    max_parallel := build_max_parallel();
+    log("Building % apps, at most % at a time.", args_list.count, max_parallel);
+
     start_time := current_time_monotonic();
-    all_ok := parallel_run(args_list);
+    all_ok := parallel_run(args_list, max_parallel);
     if all_ok {
         // For now it doesn't make sense to log the build time if we're running everything at once, since
         // we won't actually know the "finish" time until the last window is closed.
@@ -748,6 +751,50 @@ parallel_build_all_and_exit :: (cmd_line_args: []string, script_opts: Build_Scri
     }
 }
 
+// How many app builds parallel_build_all_and_exit runs at once.
+// Each jai compile peaks around 1.2GB, so on smaller machines running every app at once
+// swaps hard and freezes the whole OS UI. Override per-machine with a (gitignored) .build.cfg:
+//
+//     build_max_parallel=3
+//
+build_max_parallel :: () -> s32 {
+    cfg_text, cfg_exists := read_entire_file(BUILD_CFG_PATH, log_errors=false);
+    if cfg_exists {
+        for raw_line: String.split(cfg_text, "\n",, temp) {
+            line := String.trim(raw_line);
+            if !line || line[0] == #char "#" continue;
+
+            found_equals, key, value := String.split_from_left(line, #char "=");
+            key = String.trim(key);
+            value = String.trim(value);
+            if !found_equals exit_with_error("%: expected 'key=value', got '%'", BUILD_CFG_PATH, line);
+
+            if key == {
+            case "build_max_parallel";
+                n, ok, remainder := string_to_int(value, T=s32);
+                if !ok || remainder || n < 1  exit_with_error("%: build_max_parallel must be a positive integer, got '%'", BUILD_CFG_PATH, value);
+                return n;
+            case;
+                exit_with_error("%: unknown key '%'", BUILD_CFG_PATH, key);
+            }
+        }
+    }
+
+    // Default: one job per performance core, capped by RAM.
+    jobs := System.get_number_of_processors(.PERFORMANCE_LOGICAL);
+    #if OS == .MACOS {
+        GB_PER_JOB :: 2.5; // ~1.2GB peak per compile, plus headroom for the OS and everything else.
+        mem_bytes: u64;
+        mem_bytes_size: u64 = size_of(u64);
+        if POSIX.sysctlbyname("hw.memsize", *mem_bytes, *mem_bytes_size, null, 0) == 0 {
+            jobs = min(jobs, cast(s32) (mem_bytes / cast(u64) (GB_PER_JOB * 1024 * 1024 * 1024)));
+        }
+    }
+    return max(jobs, 1);
+}
+
+BUILD_CFG_PATH :: ".build.cfg";
+
 #import "Basic";
 #import "File";
 #import "Compiler";
@@ -757,6 +804,8 @@ parallel_build_all_and_exit :: (cmd_line_args: []string, script_opts: Build_Scri
 #import "Compile_Time_Shader_Build";
 Command_Line :: #import "Command_Line";
 String :: #import "String";
+System :: #import "System";
+#if OS == .MACOS POSIX :: #import "POSIX";
 #if OS == .WINDOWS #load "src/Windows_DLL_Paths.jai";
 Build_Manifest :: #import "Build_Manifest";
 JDLL :: #import "JDLL";

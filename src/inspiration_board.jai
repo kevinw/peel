@@ -352,13 +352,13 @@ inspiration_board_on_ui :: () {
     do_ui(*inspiration_board);
 } @on_ui
 
-begin_or_return :: (name: string, open: *bool, window_flags: ImGui.WindowFlags) #expand {
+begin_or_return :: (name: string, open: *bool, window_flags: ImGui.WindowFlags, caller := #scope_caller) #expand {
     using ImGui;
     if !Begin(name, open, window_flags) {
         End();
-        `return;
+        return,invoker;
     }
-    `defer End();
+    defer,scope(caller) End();
 }
 
 process_input_events :: (using board: *Inspiration_Board, events: []Input.Event) {

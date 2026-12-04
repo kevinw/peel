@@ -419,7 +419,7 @@ shader_hot_reload_hash_graphics_variant_key :: (layout: Shader_Attachment_Layout
     hash := shader_hot_reload_hash_attachment_layout(layout);
     if constants_bytes.count != 0 {
         constants_hash := Hash.fnv1a_hash(constants_bytes.data, constants_bytes.count);
-        hash = hash ~ constants_hash;
+        hash = hash ^ constants_hash;
     }
     return hash;
 }

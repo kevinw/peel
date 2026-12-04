@@ -36,7 +36,7 @@ get_globals :: () -> []Global_Entry {
     // no need to remap context when we're just a single executable
     push_remapped_context :: () #expand { }
 } else {
-    push_remapped_context :: () #expand {
+    push_remapped_context :: (caller := #scope_caller) #expand {
         dll_context := remap_context();
 
         #if CHECK_CONTEXT {
@@ -45,7 +45,7 @@ get_globals :: () -> []Global_Entry {
             check_context(dll_context,  dll_context.context_info,  "dll_context");
         }
 
-        `push_context,defer_pop dll_context;
+        push_context,defer_pop(caller) dll_context;
     }
 }
 

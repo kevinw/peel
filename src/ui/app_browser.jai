@@ -17,14 +17,14 @@ App_Browser_Preview :: struct {
 
 app_browser_previews: [..] App_Browser_Preview;
 
-BeginOrReturn :: (name: string, open: *bool, window_flags: ImGui.WindowFlags) #expand {
+BeginOrReturn :: (name: string, open: *bool, window_flags: ImGui.WindowFlags, caller := #scope_caller) #expand {
     using ImGui;
 
     if !Begin(name, open, window_flags) {
         End();
-        `return;
+        return,invoker;
     }
-    `defer End();
+    defer,scope(caller) End();
 }
 
 app_browser_on_ui :: () {

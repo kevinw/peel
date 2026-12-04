@@ -219,7 +219,7 @@ check_emit_if_old_dll_pointer :: (state: *Check_State, ptr_value: *void, path: s
     image_path := to_string(info.dli_fname);
     if !check_matches_old_image(state, image_path) return;
 
-    warning_key := (cast(u64) ptr_value) ~ (cast(u64) Hash.get_hash(path) << 32);
+    warning_key := (cast(u64) ptr_value) ^ (cast(u64) Hash.get_hash(path) << 32);
     if array_find(state.seen_warning_keys, warning_key) return;
     array_add(*state.seen_warning_keys, warning_key);
 

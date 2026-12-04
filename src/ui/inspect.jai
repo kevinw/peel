@@ -293,6 +293,8 @@ inspect :: (name: *u8, data: *void, info: *Type_Info, options: Inspect_Opts = .{
             TextUnformatted(tprint("%: % (void)", name_str, data));
         case .CODE;
             Text("Code");
+        case .SCOPE;
+            Text("Scope");
         case .STRUCT;
             info_struct := cast(*Type_Info_Struct) info;
 

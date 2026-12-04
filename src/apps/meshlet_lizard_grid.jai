@@ -28,7 +28,12 @@ MESHLET_TASK_EMIT_MESHLET_COUNT : u32 : 64;
 MESHLET_LIZARD_MAX_MESH_GROUPS_PER_DRAW : u32 : 1024;
 
 using app: struct {
-    pipeline: Gpu_Pipeline;
+    mesh_shader: Mesh_Shader(mesh_main, fragment_main, .{
+        raster_desc = .{ cull = .CW, },
+        task_threads = .[1, 1, 1],
+        mesh_threads = .[1, 1, 1],
+        max_total_threadgroups_per_mesh_grid = MESHLET_LIZARD_MAX_MESH_GROUPS_PER_DRAW,
+    }, task_main);
     depth_texture: Gpu_Texture;
     depth_view: Gpu_Texture_View;
     depth_w: u32;
@@ -64,7 +69,6 @@ using app: struct {
     scene_radius: float = 24.0;
     lod_screen_radius: float = 420.0;
     lod_distance_power: float = 1.18;
-    mesh_source: string;
     mesh_grid_limit: u32;
     param_slot_count: s64 = 1;
     using draw: Meshlet_Grid_Params;
@@ -130,7 +134,7 @@ tick :: () {
     result=, cmd_buff := gpu_start_command_recording(main_queue);
     assert(result == .SUCCESS);
 
-    gpu_begin_scoped_render_pass(cmd_buff, .{
+    render_pass_desc := gpu_begin_scoped_render_pass(cmd_buff, .{
         depth_target = .{
             view = depth_view,
             load_op = .CLEAR,
@@ -150,7 +154,7 @@ tick :: () {
         ]
     });
     gpu_set_depth_stencil_state(cmd_buff, .{depth_test = .LESS, depth_mode = .READ | .WRITE});
-    gpu_set_pipeline(cmd_buff, pipeline);
+    gpu_set_pipeline(cmd_buff, SHR.pipeline(*mesh_shader, render_pass_desc, Meshlet_Shader_Constants.{}));
 
     meshlet_draw_bindings := Gpu_Ptr.[
         meshes.gpu,
@@ -183,18 +187,9 @@ tick :: () {
             draw_instance_end := min(draw_instance_total, (draw_group_end + meshlet_chunk_count - 1) / meshlet_chunk_count);
             draw_instance_count := draw_instance_end - draw_instance_start;
             if draw_instance_count > 0 {
-                batch_material := materials.cpu[meshes.cpu[it.mesh_index].material_index];
                 primary_params := sgpu_frame_param_alloc(*params, base_params);
-                primary_params.cpu.base_color_factor = batch_material.base_color_factor;
+                primary_params.cpu.material_index = meshes.cpu[it.mesh_index].material_index;
                 primary_params.cpu.batch_mesh_index = it.mesh_index;
-                primary_params.cpu.base_color_texture_index = batch_material.base_color_texture_index;
-                primary_params.cpu.opacity_texture_index = batch_material.opacity_texture_index;
-                primary_params.cpu.normal_texture_index = batch_material.normal_texture_index;
-                primary_params.cpu.roughness_texture_index = batch_material.roughness_texture_index;
-                primary_params.cpu.ao_texture_index = batch_material.ao_texture_index;
-                primary_params.cpu.alpha_mode = batch_material.alpha_mode;
-                primary_params.cpu.alpha_cutoff = batch_material.alpha_cutoff;
-                primary_params.cpu.sampler_index = batch_material.sampler_index;
                 primary_params.cpu.batch_first_instance = draw_first_instance + draw_instance_start;
                 primary_params.cpu.batch_instance_count = draw_instance_count;
                 primary_params.cpu.batch_max_meshlet_count = it.max_meshlet_count;
@@ -245,27 +240,9 @@ show_ui :: () {
 init_meshlet_lizard_pipeline :: () {
     using app;
 
-    shader :: #run get_transpiled_task_mesh_pipeline(.METAL, task_main, mesh_main, fragment_main);
-    mesh_source = copy_string(tprint("%\n%", shader.task_source, shader.mesh_source));
-    mesh_desc := Gpu_Mesh_Pipeline_Desc.{
-        task_shader = cast([]u8) mesh_source,
-        mesh_shader = cast([]u8) mesh_source,
-        pixel_shader = cast([]u8) shader.pixel_source,
-        raster_desc = .{
-            cull = .CW,
-            depth_format = .D32_SFLOAT,
-            color_targets = .[
-                .{format = .B8G8R8A8_UNORM},
-            ],
-        },
-        task_threads = .[1, 1, 1],
-        mesh_threads = .[1, 1, 1],
-        payload_memory_length = cast(u32) shader.payload_memory_length,
-        max_total_threadgroups_per_mesh_grid = MESHLET_LIZARD_MAX_MESH_GROUPS_PER_DRAW,
-    };
-    pipeline = gpu_create_mesh_pipeline(mesh_desc);
-    assert(pipeline != 0, "Failed to create meshlet lizard mesh pipeline.");
-    mesh_grid_limit = gpu_get_mesh_pipeline_max_total_threadgroups_per_grid(pipeline);
+    ok := SHR.init(*mesh_shader, Meshlet_Shader_Constants.{});
+    assert(ok, "Failed to create meshlet lizard mesh pipeline.");
+    mesh_grid_limit = gpu_get_mesh_pipeline_max_total_threadgroups_per_grid(mesh_shader.pipeline);
     if mesh_grid_limit == 0 mesh_grid_limit = MESHLET_LIZARD_MAX_MESH_GROUPS_PER_DRAW;
     log("meshlet_lizard mesh grid limit=%", mesh_grid_limit);
 }

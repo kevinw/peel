@@ -1,35 +1,42 @@
 //
-// Run child processes in parallel
+// Run child processes in parallel, at most max_parallel at a time.
 //
-parallel_run :: (args_for_each_run: [][]string) -> bool {
+parallel_run :: (args_for_each_run: [][]string, max_parallel: s32) -> bool {
+  assert(max_parallel > 0, "parallel_run: max_parallel must be positive, got %", max_parallel);
+
   fail :: (fmt: string, args: ..Any) #expand {
-    for * children if !it.done {
+    for * children if it.started && !it.done {
       kill_process(*it.proc);
     }
     log_error(fmt, ..args);
-    `return false;
+    return,invoker false;
   }
 
-  children: [..]struct { proc: Process; done: bool; };
+  children: [..]struct { proc: Process; started: bool; done: bool; };
+  array_resize(*children, args_for_each_run.count);
   defer {
-      for children deinit(*it.proc);
+      for * children if it.started deinit(*it.proc);
   }
 
-  // spawn processes
-  for args: args_for_each_run {
-    child := array_add(*children);
-    create_success := create_process(*child.proc, ..args, capture_and_return_output=true);
-    if !create_success
-      fail("Failed to create subprocess for build %", it_index);
-  }
-
-  // interleave output
+  next_to_start := 0;
+  running_count := 0;
   done_count := 0;
   while done_count < children.count {
+    // spawn processes while we have free slots
+    while running_count < max_parallel && next_to_start < children.count {
+      child := *children[next_to_start];
+      if !create_process(*child.proc, ..args_for_each_run[next_to_start], capture_and_return_output=true)
+        fail("Failed to create subprocess for build %", next_to_start);
+      child.started = true;
+      next_to_start += 1;
+      running_count += 1;
+    }
+
+    // interleave output
     made_progress := false;
-    for args_for_each_run {
-      if children[it_index].done continue;
-      child := *children[it_index].proc;
+    for * children {
+      if !it.started || it.done continue;
+      child := *it.proc;
 
       out_buf: [4096]u8;
       err_buf: [4096]u8;
@@ -49,8 +56,10 @@ parallel_run :: (args_for_each_run: [][]string) -> bool {
         result_ok, process_result := get_process_result(child, timeout_ms = -1);
         if !result_ok fail("Failed to fetch subprocess result for build %", it_index);
 
-        children[it_index].done = true;
+        it.done = true;
         done_count += 1;
+        running_count -= 1;
+        made_progress = true;
 
         if process_result.type != .EXITED || process_result.exit_code != 0 {
           fail("Subprocess build % failed with exit code %.", it_index, process_result.exit_code);

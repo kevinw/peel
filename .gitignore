@@ -1,4 +1,5 @@
 .build
+.build.cfg
 *.dll.temp.*
 dist/*.pdb
 *.srcdeps

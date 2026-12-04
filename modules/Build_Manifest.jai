@@ -68,7 +68,7 @@ can_skip_build :: (output_fn: string, build_options: Build_Options, verbose: boo
     check :: (condition: bool, reason: string, fmt_args: ..Any) #expand {
         if !condition {
             if verbose log("Build necessary: %", tprint(reason, ..fmt_args));
-            `return false;
+            return,invoker false;
         }
     }
 
@@ -264,7 +264,7 @@ parse_manifest :: (manifest_filename: string, verbose: bool = DEFAULT_VERBOSE) -
     check :: (condition: bool, message: string, fmt_args: ..Any, stderr := false) #expand {
         if !condition {
             if verbose log(message, ..fmt_args);
-            `return false, entries, .{};
+            return,invoker false, entries, .{};
         }
     }
 

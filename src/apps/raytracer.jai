@@ -99,11 +99,11 @@ tick :: () {
         using it;
         if type != .KEYBOARD || !key_pressed continue;
         if !raytracer_edit_objects continue;
-        if key_code == #char "1" raytracer_manip_ctx.mode = .TRANSLATE;
-        if key_code == #char "2" raytracer_manip_ctx.mode = .ROTATE;
-        if key_code == #char "3" raytracer_manip_ctx.mode = .SCALE;
-        if key_code == #char "4" raytracer_manip_ctx.space = .WORLD;
-        if key_code == #char "5" raytracer_manip_ctx.space = .LOCAL;
+        if key_code == #char "1" raytracer_manip_ctx.mode = .Translate;
+        if key_code == #char "2" raytracer_manip_ctx.mode = .Rotate;
+        if key_code == #char "3" raytracer_manip_ctx.mode = .Scale;
+        if key_code == #char "4" raytracer_manip_ctx.space = .World;
+        if key_code == #char "5" raytracer_manip_ctx.space = .Local;
     }
 
     io := ImGui.GetIO();
@@ -168,7 +168,7 @@ tick :: () {
             camera_forward = cam_forward,
             camera_right = cam_right,
             camera_up = cam_up,
-            projection_mode = .PERSPECTIVE,
+            projection_mode = .Perspective,
             fov_y = fov_y,
             ortho_half_height = 1.0,
             mouse_pos = .{cast(float) app_mx, cast(float) app_my},

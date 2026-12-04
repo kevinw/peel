@@ -240,7 +240,6 @@ ObjC :: #import "Objective_C";
         S :: NSString.getTempString;
 
         app_menu_item := menu_bar.addItemWithTitle(menu_bar, S(""), null, S(""));
-        autorelease(app_menu_item);
 
         app_menu := objc_init(objc_alloc(NSMenu));
         autorelease(app_menu);

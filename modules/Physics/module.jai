@@ -278,12 +278,12 @@ destroy_body :: (body_id: BodyID) {
     BodyInterface_RemoveAndDestroyBody(body_interface, body_id);
 }
 
-push_renderer_ctx :: (user_data: *void) #expand {
+push_renderer_ctx :: (user_data: *void, caller := #scope_caller) #expand {
     ctx := cast(*#Context)user_data;
 
     ctx_without_stack_trace := ctx.*;
     ctx_without_stack_trace.stack_trace = null;
-    `push_context,defer_pop ctx_without_stack_trace;
+    push_context,defer_pop(caller) ctx_without_stack_trace;
 }
 
 physics: struct {

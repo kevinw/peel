@@ -393,10 +393,10 @@ replace_texts_in_file :: (filename: string, args: ..Text_Replacement) -> (every_
 
 #scope_file
 
-push_working_directory :: (path: string) #expand {
+push_working_directory :: (path: string, caller := #scope_caller) #expand {
     old_working_directory := get_working_directory();
     set_working_directory(path);
-    `defer set_working_directory(old_working_directory);
+    defer,scope(caller) set_working_directory(old_working_directory);
 }
 
 #scope_file

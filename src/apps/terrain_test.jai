@@ -89,7 +89,7 @@ terrain_mouse_world_ray :: (mouse_x: float, mouse_y: float, viewport: Vector2, c
     forward, right, cam_up: Vector3;
     editor_camera_basis(camera, *forward, *right, *cam_up);
 
-    if camera.projection_mode == .ORTHOGRAPHIC && camera.projection_blend >= 0.9999 {
+    if camera.projection_mode == .Orthographic && camera.projection_blend >= 0.9999 {
         aspect := viewport.x / viewport.y;
         origin := camera.position +
             right * (nx * aspect * camera.ortho_half_height) +

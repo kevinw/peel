@@ -265,10 +265,10 @@ pr :: (sb: *String_Builder, str: string, args: ..Any, newline := true) {
     print_to_builder(sb, final_str, ..args,, temp);
 };
 
-scoped_program_print_procedure_bodies :: (enabled: bool) #expand {
+scoped_program_print_procedure_bodies :: (enabled: bool, caller := #scope_caller) #expand {
     old_print_procedure_bodies := print_procedure_bodies;
     print_procedure_bodies = enabled;
-    `defer print_procedure_bodies = old_print_procedure_bodies;
+    defer,scope(caller) print_procedure_bodies = old_print_procedure_bodies;
 }
 
 check_if_file_is_ok_to_overwrite :: (filename: string) -> bool {

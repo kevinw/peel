@@ -184,7 +184,7 @@ per_frame_debug :: (using readback_stats: *Readback_Stats, frame_num: s64, swapc
     check_frame_buffer :: () #expand {
         if swapchain_image == 0 {
             log_error("Swapchain image is null; cannot perform readback/stats/snapshot.");
-            `return;
+            return,invoker;
         }
     }
 

@@ -234,14 +234,14 @@ inverse_or_log :: (m: Matrix4, name: string = "") -> Matrix4 {
 }
 
 or_return_false :: (ptr: *$T) -> *T #expand {
-	if ptr == null `return false;
+	if ptr == null return,invoker false;
 	return ptr;
 }
 
 or_return_false :: (val: bool, msg: string, fmt_args: ..Any) #expand {
 	if !val {
 		if msg log_error(msg, ..fmt_args);
-		`return false;
+		return,invoker false;
 	}
 }
 

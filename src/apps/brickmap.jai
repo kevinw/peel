@@ -688,19 +688,19 @@ tick :: () {
             }
         case #char "1";
             if !edit_manip_enabled || control_mode != .Editor continue;
-            manip_ctx.mode = .TRANSLATE;
+            manip_ctx.mode = .Translate;
         case #char "2";
             if !edit_manip_enabled || control_mode != .Editor continue;
-            manip_ctx.mode = .ROTATE;
+            manip_ctx.mode = .Rotate;
         case #char "3";
             if !edit_manip_enabled || control_mode != .Editor continue;
-            manip_ctx.mode = .SCALE;
+            manip_ctx.mode = .Scale;
         case #char "4";
             if !edit_manip_enabled || control_mode != .Editor continue;
-            manip_ctx.space = .WORLD;
+            manip_ctx.space = .World;
         case #char "5";
             if !edit_manip_enabled || control_mode != .Editor continue;
-            manip_ctx.space = .LOCAL;
+            manip_ctx.space = .Local;
         }
     }
 
@@ -905,7 +905,7 @@ tick :: () {
                 camera_forward = params.cpu.camera_forward,
                 camera_right = params.cpu.camera_right,
                 camera_up = params.cpu.camera_up,
-                projection_mode = .PERSPECTIVE,
+                projection_mode = .Perspective,
                 fov_y = params.cpu.camera_fov_y,
                 ortho_half_height = 1.0,
                 mouse_pos = .{cast(float) app_mx, cast(float) app_my},
@@ -2802,7 +2802,7 @@ edit_to_manip_object :: (edit_index: s32) -> Manip_Object {
     }
     return .{
         name = tprint("edit_%", edit_index),
-        shape = ifx e.shape == .Sphere then Manip_Object_Shape.SPHERE else Manip_Object_Shape.BOX,
+        shape = ifx e.shape == .Sphere then Manip_Object_Shape.Sphere else Manip_Object_Shape.Box,
         position = e.position,
         rotation = .{x = e.rotation.x, y = e.rotation.y, z = e.rotation.z, w = e.rotation.w},
         scale = .{1.0, 1.0, 1.0},
@@ -2823,9 +2823,9 @@ apply_manip_to_edit :: (edit_index: s32, obj: Manip_Object) {
     }
     _ = normalize_or_identity(*new_rotation);
 
-    if manip_ctx.mode == .TRANSLATE {
+    if manip_ctx.mode == .Translate {
         e.position = new_position;
-    } else if manip_ctx.mode == .ROTATE {
+    } else if manip_ctx.mode == .Rotate {
         e.rotation = .{new_rotation.x, new_rotation.y, new_rotation.z, new_rotation.w};
     } else {
         e.position = new_position;
@@ -2840,7 +2840,7 @@ apply_manip_to_edit :: (edit_index: s32, obj: Manip_Object) {
     effective_half.x = max(effective_half.x, 0.02);
     effective_half.y = max(effective_half.y, 0.02);
     effective_half.z = max(effective_half.z, 0.02);
-    if manip_ctx.mode == .SCALE {
+    if manip_ctx.mode == .Scale {
         if #complete e.shape == {
         case .Sphere;
             r := max(max(effective_half.x, effective_half.y), effective_half.z);

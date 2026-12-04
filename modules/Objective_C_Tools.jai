@@ -12,29 +12,29 @@ NSMutableDictionary :: struct (key: Type, value: Type) {
     }
 }
 
-push_nsautorelease_pool :: () #expand {
+push_nsautorelease_pool :: (caller := #scope_caller) #expand {
     pool := objc_init(objc_alloc(NSAutoreleasePool));
-    `defer release(pool);
+    defer,scope(caller) release(pool);
 }
 
 return_false_if :: (cond: bool, fmt_string: string, args: ..Any) #expand {
     if cond {
         log_error(fmt_string, ..args);
-        `return false;
+        return,invoker false;
     }
 }
 
-to_temp_nsstring :: (str: string) -> *NSString #expand {
+to_temp_nsstring :: (str: string, caller := #scope_caller) -> *NSString #expand {
     result := NSString.initWithString(objc_alloc(NSString), str);
-    `defer release(result);
+    defer,scope(caller) release(result);
     return result;
 }
 
-to_temp_nsstring :: (fmt: string, args: ..Any) -> *NSString #expand {
+to_temp_nsstring :: (fmt: string, args: ..Any, caller := #scope_caller) -> *NSString #expand {
     str := tprint(fmt, ..args);
 
     result := NSString.initWithString(objc_alloc(NSString), str);
-    `defer release(result);
+    defer,scope(caller) release(result);
     return result;
 }
 
@@ -45,15 +45,15 @@ nserror_to_string :: (nsError: *NSError) -> string {
     return to_string(error_string_utf8);
 }
 
-objc_new_defer_release :: ($T: Type) -> *T #expand {
+objc_new_defer_release :: ($T: Type, caller := #scope_caller) -> *T #expand {
     result := objc_new(T);
-    `defer release(result);
+    defer,scope(caller) release(result);
     return result;
 }
 
-objc_push_new :: ($type: Type) -> *type #expand {
+objc_push_new :: ($type: Type, caller := #scope_caller) -> *type #expand {
     instance := objc_init(objc_alloc(type));
-    `defer release(instance);
+    defer,scope(caller) release(instance);
     return instance;
 }
 
@@ -81,15 +81,16 @@ make_nsdictionary_of_strings :: (elems: []$T/struct { name: string; value: strin
     */
 }
 
-for_expansion :: (array: *$T/NSArray, body: Code, flags: For_Flags) #expand {
+for_expansion :: (array: *$T/NSArray, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     assert(array != null, "for_expansion for NSArray received a null pointer");
     #assert(flags == 0);
     for i: 0..array.count(array) - 1 {
-        `it := array.objectAtIndex(array, i);
-        `it_index := i;
+        it := array.objectAtIndex(array, i);
+        it_index := i;
+        #scope_bind(iterators)(it, it_index);
         // TODO: implement remove
         // #insert(remove=#assert(false), break=break) body; // also: jai_parser in Jails was hanging on the break in this line.
-        #insert(remove=#assert(false)) body;
+        #insert,scope(body_scope) (remove=#assert(false)) body;
     }
 }
 

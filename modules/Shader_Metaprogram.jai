@@ -214,7 +214,7 @@ GenerateShaderEnumDefinition :: (builder : *String_Builder, info : *Type_Info_En
 
 AppendShaderTypePrefix :: (builder : *String_Builder, info : *Type_Info, indent := 0) {
     a :: (str: string) #expand {
-        append(`builder, str);
+        append(builder, str);
     }
 
     if info.type == {

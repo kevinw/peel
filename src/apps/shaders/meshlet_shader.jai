@@ -1,5 +1,6 @@
 #import "Jai-Shader-Transpiler";
 #import "Jai-Shader-Transpiler/modules/ShaderFuncs";
+#import "Jai-Shader-Transpiler/modules/ShaderLib";
 #import "Math";
 #load "meshlet_common.jai";
 SCENE_ALPHA_MODE_OPAQUE :: 0;
